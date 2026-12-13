@@ -3,34 +3,37 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
-# Page configuration
+from database import (
+    create_tables,
+    add_project,
+    get_projects,
+    get_project_count
+)
+
+# Initialize application
 st.set_page_config(
     page_title="Carbonil Pasumai",
     page_icon="🌱",
     layout="wide"
 )
 
-# Application title
+# Initialize database
+create_tables()
+
+# Main heading
 st.title("🌱 CARBONIL PASUMAI")
 st.subheader(
     "AI-Driven Carbon Calculator & Blockchain Blue Carbon Registry"
 )
 
 st.markdown("""
-Welcome to Carbonil Pasumai.
-
-A smart sustainability platform for:
-- Carbon footprint calculation
-- Blue carbon ecosystem monitoring
-- AI-based emission analysis
-- Blockchain-based carbon registry
-- Measurement, Reporting and Verification (MRV)
+A smart sustainability platform for carbon footprint calculation,
+blue carbon monitoring, AI analysis and blockchain-based MRV.
 """)
 
-st.divider()
-
-# Sidebar
+# Sidebar navigation
 st.sidebar.title("Navigation")
+
 menu = st.sidebar.selectbox(
     "Select Module",
     [
@@ -43,20 +46,43 @@ menu = st.sidebar.selectbox(
     ]
 )
 
-# Dashboard
+st.divider()
+
+# DASHBOARD
 if menu == "Dashboard":
 
     st.header("Carbon Sustainability Dashboard")
 
+    project_count = get_project_count()
+
     col1, col2, col3 = st.columns(3)
 
     col1.metric("Organizations", "0")
-    col2.metric("Registered Projects", "0")
+    col2.metric("Registered Projects", project_count)
     col3.metric("Carbon Credits", "0")
 
-    st.info("Register your first project to begin monitoring carbon impact.")
+    st.subheader("Registered Blue Carbon Projects")
 
-# Carbon Calculator
+    projects = get_projects()
+
+    if projects:
+        df = pd.DataFrame(
+            projects,
+            columns=[
+                "ID",
+                "Project Name",
+                "Location",
+                "Ecosystem",
+                "Area (Hectares)"
+            ]
+        )
+
+        st.dataframe(df, use_container_width=True)
+
+    else:
+        st.info("No projects registered yet.")
+
+# CARBON CALCULATOR
 elif menu == "Carbon Calculator":
 
     st.header("Carbon Footprint Calculator")
@@ -71,73 +97,124 @@ elif menu == "Carbon Calculator":
         min_value=0.0
     )
 
-    electricity_emission = electricity * 0.92
-    fuel_emission = fuel * 2.68
-
-    total_emission = electricity_emission + fuel_emission
-
     if st.button("Calculate Carbon Footprint"):
+
+        electricity_emission = electricity * 0.92
+        fuel_emission = fuel * 2.68
+
+        total_emission = (
+            electricity_emission + fuel_emission
+        )
 
         st.metric(
             "Total CO2 Emissions",
             f"{total_emission:.2f} kg CO2"
         )
 
-        st.write("Electricity Emissions:", electricity_emission)
-        st.write("Fuel Emissions:", fuel_emission)
+        st.write(
+            f"Electricity Emissions: {electricity_emission:.2f} kg CO2"
+        )
 
-# Blue Carbon Registry
+        st.write(
+            f"Fuel Emissions: {fuel_emission:.2f} kg CO2"
+        )
+
+# BLUE CARBON REGISTRY
 elif menu == "Blue Carbon Registry":
 
     st.header("Blue Carbon Project Registration")
 
-    project_name = st.text_input("Project Name")
-    location = st.text_input("Project Location")
+    with st.form("project_form"):
 
-    ecosystem = st.selectbox(
-        "Ecosystem Type",
-        ["Mangrove", "Seagrass", "Salt Marsh"]
-    )
+        project_name = st.text_input("Project Name")
 
-    area = st.number_input(
-        "Area (in hectares)",
-        min_value=0.0
-    )
+        location = st.text_input("Project Location")
 
-    if st.button("Register Project"):
-        if project_name and location and area > 0:
-            st.success(f"Project '{project_name}' registered successfully!")
-            st.write("Location:", location)
-            st.write("Ecosystem:", ecosystem)
-            st.write("Area:", area, "hectares")
+        ecosystem = st.selectbox(
+            "Ecosystem Type",
+            ["Mangrove", "Seagrass", "Salt Marsh"]
+        )
+
+        area = st.number_input(
+            "Area (Hectares)",
+            min_value=0.0
+        )
+
+        submit = st.form_submit_button("Register Project")
+
+    if submit:
+
+        if project_name.strip() and location.strip() and area > 0:
+
+            add_project(
+                project_name.strip(),
+                location.strip(),
+                ecosystem,
+                area
+            )
+
+            st.success("Project registered successfully!")
+
+            st.rerun()
+
         else:
-            st.warning("Please enter all required project details.")
 
-# AI Analysis
+            st.warning(
+                "Please enter the project name, location and valid area."
+            )
+
+    st.subheader("Existing Projects")
+
+    projects = get_projects()
+
+    if projects:
+
+        df = pd.DataFrame(
+            projects,
+            columns=[
+                "ID",
+                "Project Name",
+                "Location",
+                "Ecosystem",
+                "Area (Hectares)"
+            ]
+        )
+
+        st.dataframe(df, use_container_width=True)
+
+    else:
+
+        st.info("No projects available.")
+
+# AI ANALYSIS
 elif menu == "AI Carbon Analysis":
 
     st.header("AI-Based Carbon Analysis")
 
-    st.write(
-        "AI-powered emission prediction and sustainability recommendations "
-        "will be integrated in the next development phase."
+    st.info(
+        "Machine learning-based emission prediction "
+        "will be integrated in the next phase."
     )
 
-# MRV Verification
+# MRV VERIFICATION
 elif menu == "MRV Verification":
 
     st.header("Measurement, Reporting and Verification")
 
-    st.write("Track project measurements and verification records.")
-    st.info("MRV verification workflow will be developed in the next phase.")
+    st.info(
+        "Project monitoring and verification workflow "
+        "will be developed in the next phase."
+    )
 
-# Carbon Credits
+# CARBON CREDITS
 elif menu == "Carbon Credits":
 
     st.header("Carbon Credit Management")
 
-    st.write("Monitor estimated carbon credits and project status.")
-    st.info("Verified carbon credit tracking will be integrated in a later phase.")
+    st.info(
+        "Verified carbon credit tracking will be integrated "
+        "in the next phase."
+    )
 
 st.divider()
 
